@@ -1,11 +1,11 @@
 "use strict";
-// CPSY 300 Team Project, Phase 2 — GIVEN CODE. Copy this file into your repository exactly where the starter
+// CPSY 300 Team Project, Phase 3 — GIVEN CODE. Copy this file into your repository exactly where the starter
 // zip puts it. You may change it, but explain any change in your report.
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-// Tests for the Phase 2 back end, run with:  npm test
+// Tests for the Phase 2 and Phase 3 back end, run with:  npm test
 // They use an in-memory store instead of Cosmos DB, and fake trigger inputs instead of Azure.
 const node_test_1 = require("node:test");
 const strict_1 = __importDefault(require("node:assert/strict"));
@@ -17,6 +17,7 @@ const store_1 = require("../src/lib/store");
 const processCsv_1 = require("../src/functions/processCsv");
 const api_1 = require("../src/functions/api");
 const storeReview_1 = require("../src/functions/storeReview");
+const language_1 = require("../src/lib/language");
 const csv = (0, node_fs_1.readFileSync)(node_path_1.default.join(__dirname, "..", "..", "test", "All_Diets.csv"), "utf8");
 const ctx = (fn, meta = {}) => new functions_1.InvocationContext({ invocationId: "test", functionName: fn, triggerMetadata: meta });
 (0, node_test_1.test)("cleaning gives the Phase 1 reference numbers", () => {
@@ -100,6 +101,7 @@ const ctx = (fn, meta = {}) => new functions_1.InvocationContext({ invocationId:
 (0, node_test_1.test)("reviews: stored from the queue once, bad ones rejected, latest first", async () => {
     const store = new store_1.MemoryStore();
     (0, store_1.setStore)(store);
+    (0, language_1.setAnalyser)(async () => ({ sentiment: "positive", scores: { positive: 0.9, neutral: 0.08, negative: 0.02 }, keyPhrases: ["egg cups"] }));
     const msg = (o) => Buffer.from(JSON.stringify(o));
     await (0, storeReview_1.storeReview)(msg({ recipeId: "abc", recipeName: "Egg Cups", diet: "keto", rating: 5, comment: " Great ", createdAt: "2026-11-05T10:00:00Z" }), ctx("storeReview", { messageId: "m1", deliveryCount: 1 }));
     await (0, storeReview_1.storeReview)(msg({ recipeId: "abc", recipeName: "Egg Cups", diet: "keto", rating: 5, comment: " Great ", createdAt: "2026-11-05T10:00:00Z" }), ctx("storeReview", { messageId: "m1", deliveryCount: 2 }));
@@ -114,6 +116,41 @@ const ctx = (fn, meta = {}) => new functions_1.InvocationContext({ invocationId:
     strict_1.default.deepEqual(list.map((r) => r.id), ["m2", "m1"]);
     const one = await (0, api_1.listReviews)(new functions_1.HttpRequest({ method: "GET", url: "http://localhost/api/reviews?recipeId=abc" }), ctx("reviews"));
     strict_1.default.equal(one.jsonBody.length, 1);
+    (0, language_1.setAnalyser)(null);
+});
+(0, node_test_1.test)("Phase 3: each comment gets a sentiment and key phrases, with the reviewer's name", async () => {
+    const store = new store_1.MemoryStore();
+    (0, store_1.setStore)(store);
+    const seen = [];
+    (0, language_1.setAnalyser)(async (text) => {
+        seen.push(text);
+        return { sentiment: "negative", scores: { positive: 0.01, neutral: 0.04, negative: 0.95 }, keyPhrases: ["dry chicken", "too much salt"] };
+    });
+    const msg = (o) => Buffer.from(JSON.stringify(o));
+    await (0, storeReview_1.storeReview)(msg({ recipeId: "abc", recipeName: "Keto Chicken", diet: "keto", rating: 1, comment: "Dry chicken and too much salt.", reviewer: "octocat", createdAt: "2026-11-20T10:00:00Z" }), ctx("storeReview", { messageId: "p1" }));
+    await (0, storeReview_1.storeReview)(msg({ recipeId: "abc", rating: 4, createdAt: "2026-11-20T11:00:00Z" }), ctx("storeReview", { messageId: "p2" }));
+    const p1 = store.reviews.get("p1"), p2 = store.reviews.get("p2");
+    strict_1.default.deepEqual([p1.reviewer, p1.sentiment, p1.keyPhrases], ["octocat", "negative", ["dry chicken", "too much salt"]]);
+    strict_1.default.equal(p1.scores?.negative, 0.95);
+    strict_1.default.deepEqual([p2.reviewer, p2.sentiment], ["anonymous", undefined]); // no comment: nothing to analyse
+    strict_1.default.deepEqual(seen, ["Dry chicken and too much salt."]);
+    const list = (await (0, api_1.listReviews)(new functions_1.HttpRequest({ method: "GET", url: "http://localhost/api/reviews" }), ctx("reviews"))).jsonBody;
+    strict_1.default.deepEqual(list.map((r) => [r.id, r.reviewer, r.sentiment ?? "none"]), [["p2", "anonymous", "none"], ["p1", "octocat", "negative"]]);
+    (0, language_1.setAnalyser)(null);
+});
+(0, node_test_1.test)("Phase 3: if AI Language refuses, the review is still stored, without a sentiment", async () => {
+    const store = new store_1.MemoryStore();
+    (0, store_1.setStore)(store);
+    (0, language_1.setAnalyser)(async () => { throw new language_1.LanguageError(403, "AI Language refused: no role yet, or the free month is used up"); });
+    await (0, storeReview_1.storeReview)(Buffer.from(JSON.stringify({ recipeId: "abc", rating: 5, comment: "Lovely", reviewer: "octocat" })), ctx("storeReview", { messageId: "f1" }));
+    const f1 = store.reviews.get("f1");
+    strict_1.default.equal(f1.comment, "Lovely");
+    strict_1.default.equal(f1.sentiment, null);
+    // With no LANGUAGE_ENDPOINT at all, the real analyser says so instead of calling anything.
+    (0, language_1.setAnalyser)(null);
+    delete process.env.LANGUAGE_ENDPOINT;
+    await (0, storeReview_1.storeReview)(Buffer.from(JSON.stringify({ recipeId: "abc", rating: 5, comment: "Lovely" })), ctx("storeReview", { messageId: "f2" }));
+    strict_1.default.equal(store.reviews.get("f2")?.sentiment, null);
 });
 (0, node_test_1.test)("a missing Cosmos DB data role answers 403, any other failure 500", async () => {
     const refused = new store_1.MemoryStore();
