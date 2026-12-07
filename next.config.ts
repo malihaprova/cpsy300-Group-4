@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   output: "standalone",
-  serverExternalPackages: ["@azure/service-bus", "@azure/identity"],
+
+  serverExternalPackages: [
+    "@azure/service-bus",
+    "@azure/identity",
+    "powershell-utils",
+  ],
+
   turbopack: {
     rules: {
       "*.css": {
