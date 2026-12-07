@@ -1,5 +1,5 @@
 "use strict";
-// CPSY 300 Team Project, Phase 2 — GIVEN CODE. Copy this file into your repository exactly where the starter
+// CPSY 300 Team Project, Phase 3 — GIVEN CODE. Copy this file into your repository exactly where the starter
 // zip puts it. You may change it, but explain any change in your report.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MemoryStore = exports.CosmosStore = void 0;
@@ -117,7 +117,7 @@ class CosmosStore {
             ? { query: "SELECT TOP @n * FROM c WHERE c.recipeId = @id ORDER BY c.createdAt DESC", parameters: [{ name: "@n", value: limit }, { name: "@id", value: recipeId }] }
             : { query: "SELECT TOP @n * FROM c ORDER BY c.createdAt DESC", parameters: [{ name: "@n", value: limit }] }, recipeId ? { partitionKey: recipeId } : {})
             .fetchAll();
-        return resources.map(({ id, recipeId, recipeName, diet, rating, comment, createdAt }) => ({ id, recipeId, recipeName, diet, rating, comment, createdAt }));
+        return resources.map(({ id, recipeId, recipeName, diet, rating, comment, createdAt, reviewer, sentiment, scores, keyPhrases }) => ({ id, recipeId, recipeName, diet, rating, comment, createdAt, reviewer, sentiment, scores, keyPhrases }));
     }
 }
 exports.CosmosStore = CosmosStore;
