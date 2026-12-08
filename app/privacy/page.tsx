@@ -56,11 +56,11 @@ export default function PrivacyPage() {
           reviews API also returns review identifiers, submission times and AI
           confidence scores. Avoid putting private information in a public comment.</p>
           <p>
-          Reviews are stored in Azure Cosmos DB in [CONFIRM COSMOS DB REGION].
+          Reviews are stored in Azure Cosmos DB in Canada Central.
           Microsoft&apos;s Azure AI Language service processes each non-empty
-          comment in [CONFIRM LANGUAGE REGION] to identify sentiment and key
+          comment in Canada Central to identify sentiment and key
           phrases. Application Insights logs are stored in a Log Analytics
-          workspace in [CONFIRM LOG WORKSPACE REGION]. Project operators with
+          workspace in Canada Central. Project operators with
           the necessary Azure permissions can access these records.
         </p>
         <p>
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
           Reviews remain in the active database until the project is taken down
           at the end of the term, after the presentation, unless removed earlier
           following a verified request. Processing logs are retained for
-          [CONFIRM LOG RETENTION IN DAYS] days under the workspace settings.
+          30 days under the workspace settings.
           Project teardown does not delete the separate log workspace. Deleting
           a review does not automatically erase its processing logs.
         </p>
