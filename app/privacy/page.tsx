@@ -11,13 +11,16 @@ export default function PrivacyPage() {
       <Link className="text-sm underline" href="/">← Dashboard</Link>
       <h1 className="text-3xl font-bold">Privacy</h1>
 
-      <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
-        [DELETE THIS BOX when every square-bracket part below is replaced.]
-      </p>
-
       <p>
-        This site is run by Group 4 (Arshdeep Singh, John Ethan Go, Luke Spivak) as a student project at SAIT. Run as a business in Alberta, it would be subject to
-        Alberta&apos;s Personal Information Protection Act (PIPA) and Canada&apos;s PIPEDA [— say in one sentence why each one applies].
+        This site is operated by Group 4 (Arshdeep Singh, John Ethan Go,
+        and Luke Spivak) as a student project at SAIT. If operated as a
+        small business in Alberta, Alberta&apos;s Personal Information
+        Protection Act (PIPA) would apply to its collection, use and
+        disclosure of personal information within the province.
+        Canada&apos;s Personal Information Protection and Electronic
+        Documents Act (PIPEDA) would apply to personal information
+        crossing provincial or national borders in the course of
+        commercial activities.
       </p>
 
       <section className="space-y-1">
